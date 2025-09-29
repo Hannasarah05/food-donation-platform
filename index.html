@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOOD LINK</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  body {
+    background-color: #fce2e6; /* baby pink background */
+    font-family: Arial, sans-serif;
+  }
+
+  #loginPage {
+    background: url('https://i.pinimg.com/736x/03/3f/d7/033fd7b0be32112a582c343486366678.jpg') no-repeat center center;
+    background-size: contain;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    color: rgb(27, 20, 20);
+    text-shadow: 1px 1px 2px black;
+  }
+
+  .back-btn {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+  }
+
+  .card img {
+    max-width: 200px;
+    max-height: 120px;
+    object-fit: cover;
+    margin-bottom: 10px;
+  }
+
+  .claim-img {
+    max-width: 200px;
+    max-height: 150px;
+    object-fit: cover;
+  }
+
+  .donation-buttons {
+    display: flex;
+    gap: 5px;
+    justify-content: flex-end;
+    margin-top: 5px;
+  }
+
+  input, textarea { margin-bottom: 10px; }
+
+  /* Order animation overlay */
+  #orderAnimation {
+    display: none;
+    position: fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background: rgba(255,255,255,0.9);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  #orderAnimation img {
+    max-width: 300px;
+    max-height: 300px;
+    border-radius: 10px;
+  }
+
+  #orderAnimation h2 {
+    margin-top: 15px;
+    color: #28a745;
+    animation: fadeScale 1.5s forwards;
+  }
+   #thankYouPage img {
+      max-width: 45%;
+      height: auto;
+    }
+
+  @keyframes fadeScale {
+    0% { opacity: 0; transform: scale(0.5); }
+    50% { opacity: 1; transform: scale(1.2); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  
+</style>
+</head>
+<body>
+
+<div class="container py-5">
+  <!-- Login Page -->
+  <div id="loginPage" class="text-center">
+    <h2 class="mb-4">🍲Food Donation Platform</h2>
+    <button class="btn btn-success w-25 mb-2" onclick="showDonorPage()">Donate Food</button><br>
+    <button class="btn btn-primary w-25 mb-2" onclick="showReceiverPage()">Receive Food</button><br>
+    <button class="btn btn-warning w-25" onclick="showFeedbackPage()">Give Feedback</button>
+  </div>
+
+  <!-- Donor Page -->
+  <div id="donorPage" class="d-none">
+    <h3 class="mb-3">Donate Food</h3>
+    <form onsubmit="addDonation(event)">
+      <input type="text" class="form-control" id="foodName" placeholder="Food Name" required>
+      <input type="number" class="form-control" id="quantity" placeholder="Quantity (plates)" min="1" required>
+      <input type="text" class="form-control" id="location" placeholder="Pickup Location" required>
+      <input type="text" class="form-control" id="contactName" placeholder="Contact Name" required>
+      <input type="tel" class="form-control" id="phone" placeholder="Phone Number" required>
+      <input type="file" class="form-control" id="photo" accept="image/*">
+      <input type="datetime-local" class="form-control" id="deliveryTime" required>
+      <button type="submit" class="btn btn-success">Submit Donation</button>
+      <button type="button" class="btn btn-secondary" onclick="goHome()">Back</button>
+    </form>
+
+    <h4 class="mt-4">My Donations</h4>
+    <div id="myDonationsList"></div>
+  </div>
+
+  <!-- Receiver Page -->
+  <div id="receiverPage" class="d-none position-relative">
+    <button class="btn btn-secondary back-btn" onclick="goHome()">← Back</button>
+    <h3 class="mb-3 text-center">Available Donations</h3>
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <input type="text" id="searchFood" class="form-control" placeholder="Search by food..." oninput="renderDonations()">
+      </div>
+      <div class="col-md-6">
+        <input type="text" id="searchLocation" class="form-control" placeholder="Search by location..." oninput="renderDonations()">
+      </div>
+    </div>
+    <div id="donationsList"></div>
+  </div>
+
+  <!-- Claim Page -->
+  <div id="claimPage" class="d-none text-center position-relative">
+    <button class="btn btn-secondary back-btn" onclick="showReceiverPage()">← Back</button>
+    <img src="" id="claimFoodImg" class="claim-img rounded mb-3">
+    <h4 id="claimedFoodName"></h4>
+    <p id="claimedDetails"></p>
+    <input type="number" id="platesRequested" class="form-control mb-2" placeholder="How many plates?" min="1">
+    <button class="btn btn-success mb-2" onclick="finalizeClaim()">Confirm Order</button><br>
+    <button class="btn btn-primary btn-sm" onclick="showChatPage()">💬 Chat with Donor</button>
+  </div>
+
+  <!-- Chat Page -->
+  <div id="chatPage" class="d-none text-center position-relative">
+    <button class="btn btn-secondary back-btn" onclick="showClaimPage()">← Back</button>
+    <h4 class="mb-3">Chat with Donor</h4>
+    <div id="chatBox" class="border rounded p-2 mb-2" style="height:200px; overflow-y:auto; background:#fff;"></div>
+    <input type="text" id="chatInput" class="form-control mb-2" placeholder="Type a message...">
+    <button class="btn btn-primary btn-sm" onclick="sendMessage()">Send</button>
+  </div>
+
+  <!-- Feedback Page -->
+  <div id="feedbackPage" class="d-none text-center">
+    <h3 class="mb-3">We Value Your Feedback 💬</h3>
+    <input type="text" id="foodCodeInput" class="form-control" placeholder="Enter Food Code (e.g., FD1234)" required>
+    <textarea id="feedbackText" class="form-control" rows="4" placeholder="Type your feedback here..."></textarea>
+    <button class="btn btn-warning" onclick="submitFeedback()">Submit Feedback</button>
+    <button class="btn btn-secondary" onclick="goHome()">Back</button>
+  </div>
+
+  <!-- Thank You Page -->
+  <div id="thankYouPage" class="d-none text-center">
+    <img src="https://i.pinimg.com/1200x/fe/85/47/fe8547e0e4492b65c3a5b5aa06e63c68.jpg" class="img-fluid mb-3">
+    <p>Your feedback has been submitted successfully.</p>
+    <button class="btn btn-secondary" onclick="goHome()">Go Home</button>
+  </div>
+</div>
+
+<!-- Order Animation -->
+<div id="orderAnimation">
+  <img id="orderFoodImage" src="" alt="Food Image">
+  <h2>Order Successful!</h2>
+</div>
+
+<script>
+let donations = JSON.parse(localStorage.getItem('donations')) || [];
+let feedbacks = JSON.parse(localStorage.getItem('feedbacks')) || [];
+let activeDonation = null;
+
+function generateFoodCode() { return "FD" + Math.floor(1000 + Math.random() * 9000); }
+
+function hideAll() {
+  ['loginPage','donorPage','receiverPage','claimPage','chatPage','feedbackPage','thankYouPage'].forEach(id => document.getElementById(id).classList.add('d-none'));
+}
+
+function showDonorPage() { hideAll(); document.getElementById('donorPage').classList.remove('d-none'); renderMyDonations(); }
+function showReceiverPage() { hideAll(); document.getElementById('receiverPage').classList.remove('d-none'); renderDonations(); }
+function showFeedbackPage() { hideAll(); document.getElementById('feedbackPage').classList.remove('d-none'); }
+function showClaimPage() { hideAll(); document.getElementById('claimPage').classList.remove('d-none'); }
+function showChatPage() { hideAll(); document.getElementById('chatPage').classList.remove('d-none'); renderChat(); }
+function goHome() { hideAll(); document.getElementById('loginPage').classList.remove('d-none'); }
+
+function addDonation(event) {
+  event.preventDefault();
+  const fileInput = document.getElementById('photo');
+  let photoURL = fileInput.files[0] ? URL.createObjectURL(fileInput.files[0]) : '';
+  const donation = {
+    id: Date.now(),
+    code: generateFoodCode(),
+    foodName: document.getElementById('foodName').value,
+    quantity: parseInt(document.getElementById('quantity').value),
+    location: document.getElementById('location').value,
+    contactName: document.getElementById('contactName').value,
+    phone: document.getElementById('phone').value,
+    deliveryTime: document.getElementById('deliveryTime').value,
+    photo: photoURL,
+    chats: []
+  };
+  donations.push(donation);
+  localStorage.setItem('donations', JSON.stringify(donations));
+  alert("Donation added successfully! Your Food Code is: " + donation.code);
+  showDonorPage();
+}
+
+function renderMyDonations() {
+  const list = document.getElementById('myDonationsList');
+  list.innerHTML = '';
+  donations.forEach(don => {
+    const card = document.createElement('div');
+    card.className = "card mb-3 p-2";
+    card.innerHTML = `
+      ${don.photo ? `<img src="${don.photo}" class="rounded">` : ''}
+      <h5>${don.foodName} (Code: ${don.code})</h5>
+      <p><strong>Remaining Plates:</strong> ${don.quantity}</p>
+      <p><strong>Location:</strong> ${don.location}</p>
+      <p><strong>Contact:</strong> ${don.contactName} (${don.phone})</p>
+      <p><strong>Delivery:</strong> ${don.deliveryTime}</p>
+      <div class="donation-buttons">
+        <button class="btn btn-warning btn-sm" onclick="editDonation(${don.id})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteDonation(${don.id})">Delete</button>
+        <button class="btn btn-primary btn-sm" onclick="openChat(${don.id})">Chat</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function renderDonations() {
+  const list = document.getElementById('donationsList');
+  list.innerHTML = '';
+  const foodSearch = document.getElementById('searchFood').value.toLowerCase();
+  const locationSearch = document.getElementById('searchLocation').value.toLowerCase();
+  donations.forEach(don => {
+    if(don.quantity > 0 && don.foodName.toLowerCase().includes(foodSearch) && don.location.toLowerCase().includes(locationSearch)) {
+      const card = document.createElement('div');
+      card.className = "card mb-3 p-2";
+      card.innerHTML = `
+        ${don.photo ? `<img src="${don.photo}" class="rounded">` : ''}
+        <h5>${don.foodName} (Code: ${don.code})</h5>
+        <p><strong>Remaining Plates:</strong> ${don.quantity}</p>
+        <p><strong>Location:</strong> ${don.location}</p>
+        <p><strong>Contact:</strong> ${don.contactName} (${don.phone})</p>
+        <p><strong>Delivery:</strong> ${don.deliveryTime}</p>
+        <div class="donation-buttons">
+          <button class="btn btn-success btn-sm" onclick="claimDonation(${don.id})">Claim</button>
+          <button class="btn btn-primary btn-sm" onclick="openChat(${don.id})">Chat</button>
+        </div>
+      `;
+      list.appendChild(card);
+    }
+  });
+}
+
+function claimDonation(id) {
+  activeDonation = donations.find(don => don.id === id);
+  showClaimPage();
+  document.getElementById('claimedFoodName').innerText = activeDonation.foodName + " (Code: " + activeDonation.code + ")";
+  document.getElementById('claimedDetails').innerText = "Available Plates: " + activeDonation.quantity;
+  document.getElementById('claimFoodImg').src = activeDonation.photo || '';
+}
+
+function finalizeClaim() {
+  const plates = parseInt(document.getElementById('platesRequested').value);
+  if (plates > 0 && plates <= activeDonation.quantity) {
+    const overlay = document.getElementById('orderAnimation');
+    const img = document.getElementById('orderFoodImage');
+    img.src = activeDonation.photo || '';
+    overlay.style.display = "flex";
+
+    setTimeout(() => {
+      overlay.style.display = "none";
+      activeDonation.quantity -= plates;
+      localStorage.setItem('donations', JSON.stringify(donations));
+      document.getElementById('claimedDetails').innerText = "Available Plates: " + activeDonation.quantity;
+      renderMyDonations();
+      if (activeDonation.quantity === 0) showReceiverPage();
+    }, 1500);
+  } else alert("Invalid number of plates requested!");
+}
+
+function openChat(id) {
+  activeDonation = donations.find(don => don.id === id);
+  showChatPage();
+}
+
+function sendMessage() {
+  const msg = document.getElementById('chatInput').value.trim();
+  if (msg) {
+    activeDonation.chats.push({ text: msg, time: new Date().toLocaleTimeString() });
+    localStorage.setItem('donations', JSON.stringify(donations));
+    document.getElementById('chatInput').value = '';
+    renderChat();
+  }
+}
+
+function renderChat() {
+  const box = document.getElementById('chatBox');
+  box.innerHTML = '';
+  activeDonation.chats.forEach(c => {
+    const p = document.createElement('p');
+    p.innerText = `[${c.time}] ${c.text}`;
+    box.appendChild(p);
+  });
+}
+
+function deleteDonation(id) {
+  if(confirm("Are you sure you want to delete this donation?")) {
+    donations = donations.filter(don => don.id !== id);
+    localStorage.setItem('donations', JSON.stringify(donations));
+    renderMyDonations();
+  }
+}
+
+function editDonation(id) {
+  const don = donations.find(d => d.id === id);
+  document.getElementById('foodName').value = don.foodName;
+  document.getElementById('quantity').value = don.quantity;
+  document.getElementById('location').value = don.location;
+  document.getElementById('contactName').value = don.contactName;
+  document.getElementById('phone').value = don.phone;
+  document.getElementById('deliveryTime').value = don.deliveryTime;
+  deleteDonation(id);
+}
+
+function submitFeedback() {
+  const foodCode = document.getElementById('foodCodeInput').value.trim();
+  const text = document.getElementById('feedbackText').value.trim();
+  if(foodCode && text){
+    const donationExists = donations.some(don => don.code === foodCode);
+    if(!donationExists){ alert("Invalid Food Code!"); return; }
+    feedbacks.push({ id: Date.now(), code: foodCode, text });
+    localStorage.setItem('feedbacks', JSON.stringify(feedbacks));
+    document.getElementById('foodCodeInput').value = '';
+    document.getElementById('feedbackText').value = '';
+    hideAll();
+    document.getElementById('thankYouPage').classList.remove('d-none');
+  } else alert("Please enter food code and feedback.");
+}
+</script>
+</body>
+</html>
